@@ -132,7 +132,7 @@ h2{font:700 1.62em/1.1 "Grenze Gotisch";margin:34px 0 12px}
 <path d="M0 420Q300 330 640 400T1200 380V500H0z" fill="#dbe6ee"/><path d="M0 460Q380 400 760 450T1200 430V500H0z" fill="#f4f8fa"/>
 </svg></div>
 <canvas id="snieg" aria-hidden="true"></canvas>
-<button class="dzwiek" id="dzw" aria-label="Wyłącz dźwięk" aria-pressed="false"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path id="fale" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.500 8.500 0 0 1 0 12"/><path id="cisza" d="M17 9l5 6M22 9l-5 6" style="display:none"/></svg></button>
+<button class="dzwiek" id="dzw" aria-label="Wyłącz muzykę i dźwięki" aria-pressed="false"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path id="fale" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.500 8.500 0 0 1 0 12"/><path id="cisza" d="M17 9l5 6M22 9l-5 6" style="display:none"/></svg></button>
 
 <div class="scena" id="scena"><div class="zestaw">
   <div class="koperta" id="koperta">
@@ -232,7 +232,16 @@ let ac,cicho=false;const AC=()=>{if(!ac)try{ac=new(window.AudioContext||webkitAu
 function ton(f,t=0,d=.5,g=.09,typ='sine'){if(cicho||!AC())return;const o=ac.createOscillator(),v=ac.createGain(),n=ac.currentTime+t;o.type=typ;o.frequency.value=f;v.gain.setValueAtTime(0,n);v.gain.linearRampToValueAtTime(g,n+.012);v.gain.exponentialRampToValueAtTime(.0004,n+d);o.connect(v).connect(ac.destination);o.start(n);o.stop(n+d)}
 function szum(t=0,d=.3,f=900,g=.16,q=.8){if(cicho||!AC())return;const b=ac.createBuffer(1,ac.sampleRate*d,ac.sampleRate),a=b.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=(Math.random()*2-1)*(1-i/a.length)**2;const s=ac.createBufferSource(),l=ac.createBiquadFilter(),v=ac.createGain();s.buffer=b;l.type='bandpass';l.frequency.value=f;l.Q.value=q;v.gain.value=g;s.connect(l).connect(v).connect(ac.destination);s.start(ac.currentTime+t)}
 const dzwonki=(l=[659,784,988,1319,1568],k=.09)=>l.forEach((f,i)=>{ton(f,i*k,1.1,.07);ton(f*2,i*k,.5,.02)});
-$('dzw').onclick=()=>{cicho=!cicho;$('dzw').setAttribute('aria-pressed',cicho);$('dzw').setAttribute('aria-label',cicho?'Włącz dźwięk':'Wyłącz dźwięk');$('fale').style.display=cicho?'none':'';$('cisza').style.display=cicho?'':'none';if(!cicho)ton(988,0,.5)};
+$('dzw').onclick=()=>{cicho=!cicho;if(muz){const n=ac.currentTime;muz.gain.cancelScheduledValues(n);muz.gain.setTargetAtTime(cicho?0:GLOSNOSC,n,.25)}$('dzw').setAttribute('aria-pressed',cicho);$('dzw').setAttribute('aria-label',cicho?'Włącz muzykę i dźwięki':'Wyłącz muzykę i dźwięki');$('fale').style.display=cicho?'none':'';$('cisza').style.display=cicho?'':'none';if(!cicho)ton(988,0,.5)};
+/* muzyka w tle: własna kołysanka na czelestę i smyczki, grana na żywo przez przeglądarkę */
+const GLOSNOSC=0.9,TAKT=60/70*4,CH=[[45,57,60,64,71],[41,53,60,64,69],[48,55,60,64,67],[43,55,59,62,69],[38,57,60,65,69],[45,57,60,64,69],[46,53,58,62,69],[40,56,59,62,64],[41,57,60,65,72],[43,59,62,67,71],[40,55,59,64,71],[45,57,60,64,72],[38,57,62,65,69],[46,58,62,65,69],[40,56,59,64,68],[45,57,60,64,69]],
+MEL=[[[76,2],[72,1],[74,1]],[[72,3]],[[79,2],[76,1],[77,1]],[[74,3]],[[81,1.5],[79,.5],[77,2]],[[76,2],[69,2]],[[74,1],[77,1],[81,2]],[[80,3]],[[84,2],[81,1],[79,1]],[[83,3]],[[79,1],[76,1],[71,2]],[[72,3]],[[77,2],[81,2]],[[86,2],[81,1],[77,1]],[[80,2],[83,2]],[[81,3]]];
+function orkiestra(c,wy){const m=c.createGain(),e=c.createConvolver(),eg=c.createGain(),n=c.sampleRate*2.8|0,b=c.createBuffer(2,n,c.sampleRate);for(let k=0;k<2;k++){const a=b.getChannelData(k);for(let i=0;i<n;i++)a[i]=(Math.random()*2-1)*(1-i/n)**3.2}e.buffer=b;eg.gain.value=.5;m.connect(wy);m.connect(e);e.connect(eg).connect(wy);
+const hz=x=>440*2**((x-69)/12),dzw=(x,t,g,d=1.9)=>[[1,1],[2,.28],[4.01,.12]].forEach(([h,q],i)=>{const o=c.createOscillator(),v=c.createGain();o.frequency.value=hz(x)*h;v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(g*q,t+.006);v.gain.exponentialRampToValueAtTime(.0001,t+d/(1+i*1.3));o.connect(v).connect(m);o.start(t);o.stop(t+d)}),
+smy=(x,t,d,g)=>{const l=c.createBiquadFilter(),v=c.createGain();l.type='lowpass';l.frequency.value=780;v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(g,t+1.1);v.gain.setValueAtTime(g,t+d-.3);v.gain.linearRampToValueAtTime(0,t+d+1.1);l.connect(v).connect(m);[-6,6].forEach(k=>{const o=c.createOscillator();o.type='sawtooth';o.frequency.value=hz(x);o.detune.value=k;o.connect(l);o.start(t);o.stop(t+d+1.2)})};
+return(nr,t)=>{const h=CH[nr%16],cw=TAKT/8,wst=nr<2;h.slice(0,4).forEach((x,i)=>smy(x,t,TAKT,i?.011:.02));[1,2,3,4,3,2,3,2].forEach((k,i)=>dzw(h[k]+12,t+i*cw+Math.random()*.012,(i%4?.022:.032),1.3));if(wst)return;let u=t;const okt=(nr/16|0)%2?12:0;for(const[x,d]of MEL[nr%16]){dzw(x,u,.085,2.6);if(okt)dzw(x+12,u+.02,.024,1.8);u+=d*TAKT/4}if(nr%8==7)[88,92,95,100].forEach((x,i)=>dzw(x,t+TAKT*.76+i*.11,.014,1.6))}}
+let muz=null;function muzyka(){if(muz||!AC())return;const g=ac.createGain();g.gain.setValueAtTime(0,ac.currentTime);g.gain.linearRampToValueAtTime(cicho?0:GLOSNOSC,ac.currentTime+4);g.connect(ac.destination);const gr=orkiestra(ac,g);let nr=0,t=ac.currentTime+.15;muz=g;const plan=()=>{while(t<ac.currentTime+3.2){gr(nr++,t);t+=TAKT}};plan();setInterval(()=>{if(ac.state=='running'){if(t<ac.currentTime)t=ac.currentTime+.1;plan()}},700)}
+document.addEventListener('visibilitychange',()=>{if(ac&&muz)document.hidden?ac.suspend():ac.resume()});
 /* przylot sowy */
 const podp=t=>{const p=$('podp');if(!t)return p.classList.remove('on');p.textContent=t;p.classList.add('on')};
 const anim=(e,k,o)=>{const a=e.animate(k,{fill:'forwards',easing:'ease-in-out',...o,duration:spokoj?1:o.duration});return a.finished};
@@ -246,7 +255,7 @@ anim(sowa,[{transform:`translate(0px,${-h*.02+poz(.68)}px) rotate(0deg) scale(.9
 await anim(kop,[{transform:`translateY(${-h*.02}px) scale(.49)`},{transform:'translateY(26px) scale(1.04) rotate(2deg)',offset:.62},{transform:'translateY(-6px) scale(.99) rotate(-1deg)',offset:.82},{transform:'none'}],{duration:850});
 podp('Otwórz kopertę');$('przod').disabled=false}
 $('przod').disabled=true;przylot();
-$('przod').onclick=async()=>{$('przod').disabled=true;podp();szum(0,.35,1500,.12);const p=$('sPrzod'),t=$('sTyl');
+$('przod').onclick=async()=>{$('przod').disabled=true;podp();muzyka();szum(0,.35,1500,.12);const p=$('sPrzod'),t=$('sTyl');
 await anim(p,[{transform:'perspective(1300px) rotateY(0) scale(1)'},{transform:'perspective(1300px) rotateY(90deg) scale(1.06)'}],{duration:330,easing:'ease-in'});p.style.display='none';t.style.display='block';
 await anim(t,[{transform:'perspective(1300px) rotateY(-90deg) scale(1.06)'},{transform:'perspective(1300px) rotateY(0) scale(1)'}],{duration:420,easing:'ease-out'});podp('Złam pieczęć!');$('pieczec').focus({preventScroll:true})};
 $('pieczec').onclick=async()=>{const b=$('pieczec');b.disabled=true;podp();const r=b.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
